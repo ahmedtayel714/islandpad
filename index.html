@@ -2,301 +2,318 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<title>IslandPad — Floating Lyrics Island for iPad</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="IslandPad">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IslandPad</title>
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-  :root{--ease:cubic-bezier(.22,1,.36,1);--accent:#2dd36f}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-  html,body{height:100%}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
-    background:radial-gradient(1200px 700px at 20% -10%,#1b2a4a 0,transparent 55%),
-      radial-gradient(1000px 800px at 90% 10%,#3a1d46 0,transparent 55%),
-      radial-gradient(900px 900px at 50% 120%,#10303a 0,transparent 60%),#05060a;
-    color:#fff;min-height:100%;overflow:hidden;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    display:flex;flex-direction:column;align-items:center;
-  }
-  #stage{position:fixed;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;z-index:100;pointer-events:none;padding:0 8px}
-  #island{
-    pointer-events:auto;background:#000;width:min(360px,94vw);min-height:40px;border-radius:26px;
-    box-shadow:0 10px 40px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.06);overflow:hidden;
-    transition:width .5s var(--ease),border-radius .5s var(--ease),transform .35s var(--ease);
-    display:flex;flex-direction:column;transform-origin:top center;cursor:pointer;
-  }
-  #island.pressed{transform:scale(.98)}
-  #island.expanded{width:min(560px,96vw);border-radius:32px}
-
-  .compact{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:10px}
-  .expanded .compact{display:none}
-  .compact .left,.compact .right{display:flex;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums;font-weight:600;min-width:0}
-  .compact #cStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite;flex:none}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-
-  .body{display:none;padding:18px 18px 20px}
-  .expanded .body{display:block;animation:fade .4s var(--ease) .08s both}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .ex-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-  .ex-title{font-size:12px;letter-spacing:.3px;color:#8b93a7;text-transform:uppercase;font-weight:700}
-  .closehint{font-size:12px;color:#565f73}
-
-  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-  .tab{flex:1;min-width:56px;text-align:center;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12.5px;font-weight:600;color:#c3c9d6;border:none;font-family:inherit;cursor:pointer;transition:.2s}
-  .tab.active{background:var(--accent);color:#06210f}
-  .panel{display:none}.panel.active{display:block;animation:fade .3s var(--ease) both}
-
-  /* lyrics */
-  .lyrbox{height:min(46vh,340px);overflow:hidden;position:relative;mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
-  #lyrScroll{transition:transform .45s var(--ease);will-change:transform}
-  .lline{padding:7px 2px;font-size:20px;font-weight:700;line-height:1.25;color:#6b7488;transition:color .3s,opacity .3s,transform .3s;transform-origin:left}
-  .lline.cur{color:#fff;transform:scale(1.04)}
-  .lline.near{color:#aeb6c6}
-  .lyr-empty{color:#8b93a7;font-size:15px;line-height:1.6;text-align:center;padding:24px 8px}
-  .bigclock{font-size:52px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}
-  .subdate{color:#9aa3b8;margin-top:4px;font-size:15px;font-weight:500}
-  .ticker{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
-  .ctrls{display:flex;gap:10px;margin-top:14px;justify-content:center}
-  .btn{padding:11px 18px;border-radius:14px;border:none;font-family:inherit;font-size:15px;font-weight:600;background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:.15s;flex:1}
-  .btn:active{transform:scale(.95)}
-  .btn.go{background:var(--accent);color:#06210f}
-  .btn.warn{background:#ff4d4f33;color:#ff8a8c}
-  .presets{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
-  .preset{padding:7px 13px;border-radius:11px;background:rgba(255,255,255,.07);font-size:13px;color:#c3c9d6;border:none;font-family:inherit;cursor:pointer}
-  .np{display:flex;align-items:center;gap:12px}
-  .art{width:50px;height:50px;border-radius:12px;background:linear-gradient(135deg,#ff6a3d,#c13584,#5b6ef5);flex:none;display:flex;align-items:center;justify-content:center;font-size:24px}
-  .art.spin{animation:spin 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-  .np-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .np-sub{color:#9aa3b8;font-size:13px;margin-top:2px}
-  .seek input{width:100%;accent-color:var(--accent);margin-top:12px}
-  .filebtn{display:block;margin-top:12px;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13.5px;font-weight:600;color:#c3c9d6;cursor:pointer}
-  .filebtn input{display:none}
-  textarea{width:100%;height:90px;margin-top:10px;border-radius:12px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.12);color:#fff;padding:10px;font-family:inherit;font-size:13px;resize:none}
-  .hint{font-size:11.5px;color:#6b7488;margin-top:8px;line-height:1.5}
-
-  main{margin-top:84px;width:100%;max-width:640px;padding:0 22px 40px;overflow-y:auto;height:100%}
-  .hero{text-align:center;margin:26px 0 8px}.hero h1{font-size:28px;font-weight:800;letter-spacing:-.5px}
-  .hero p{color:#9aa3b8;margin-top:8px;font-size:15px;line-height:1.5}
-  .cta{margin:18px auto;max-width:480px;background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.1);border-radius:18px;padding:16px 18px}
-  .cta h2{font-size:14px;color:var(--accent);text-transform:uppercase;letter-spacing:.4px;margin-bottom:9px}
-  .cta ol{margin-left:17px;line-height:1.7;font-size:14.5px;color:#d3d8e4}
-  .tiny{color:#6b7488;font-size:12px;text-align:center;margin-top:22px;line-height:1.6}
-
-  /* narrow (Slide Over) + landscape tuning */
-  @media (max-width:430px){
-    #island{width:96vw}#island.expanded{width:96vw}
-    .lline{font-size:18px}.bigclock{font-size:40px}
-  }
-  @media (max-height:460px){ .lyrbox{height:200px} }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#fff;--soft:rgba(255,255,255,.62);--faint:rgba(255,255,255,.30);--glass:rgba(255,255,255,.14)}
+html,body{height:100%;overflow:hidden;background:#000;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,.line:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#bg{position:fixed;inset:-80px;background:#1b1c22 center/cover;filter:blur(70px) saturate(1.7) brightness(.5);transition:background-image .8s}
+#app{position:relative;height:100%;display:grid;grid-template-columns:minmax(240px,34%) 1fr;gap:clamp(24px,4vw,56px);
+  padding:max(20px,env(safe-area-inset-top)) max(32px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left))}
+#side{display:flex;flex-direction:column;justify-content:center;gap:16px;min-width:0;min-height:0}
+#cover{width:min(100%,44vh);aspect-ratio:1;border-radius:20px;background:var(--glass) center/cover;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+#title{font-size:clamp(20px,2.4vw,28px);font-weight:700;line-height:1.2}
+#artist{color:var(--soft);font-size:17px;margin-top:4px}
+#title,#artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{width:100%;accent-color:#fff;height:24px}
+#times{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums;margin-top:-12px}
+#controls{display:flex;align-items:center;gap:14px}
+#controls button{width:56px;height:56px;border-radius:50%;display:grid;place-items:center}
+#controls #play{width:68px;height:68px;background:#fff;color:#000}
+#controls svg{width:28px;height:28px;fill:currentColor}
+#float{margin-left:auto;width:auto!important;border-radius:28px!important;background:var(--glass)!important;padding:0 20px;font-weight:600;font-size:15px}
+#tools{display:flex;gap:8px;flex-wrap:wrap;color:var(--soft);font-size:13px;align-items:center}
+#tools button{background:var(--glass);border-radius:14px;padding:7px 12px}
+#lyrics{overflow-y:auto;scrollbar-width:none;min-height:0;padding:40vh 0;mask-image:linear-gradient(transparent,#000 16%,#000 80%,transparent)}
+#lyrics::-webkit-scrollbar{display:none}
+.line{display:block;width:100%;text-align:start;font-size:clamp(28px,3.6vw,46px);font-weight:800;line-height:1.18;padding:12px 0;color:var(--faint);transition:color .25s}
+.line.on{color:var(--ink)}
+.plain .line{color:var(--soft);font-size:clamp(22px,2.4vw,30px)}
+#note{font-size:24px;font-weight:600;color:var(--soft);line-height:1.4}
+#status{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;border-radius:22px;padding:10px 18px;font-size:14px;max-width:90vw;z-index:5}
+#setup{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);overflow:auto}
+#setup>div{background:#000;border-radius:36px;padding:28px 32px;width:min(560px,100%)}
+#setup h1{font-size:28px;margin-bottom:10px}
+#setup p,#setup li{color:var(--soft);line-height:1.55;font-size:15px}
+#setup ol{margin:14px 0 16px 20px}
+#setup code{color:#fff;word-break:break-all;user-select:all}
+#setup a{color:#fff}
+#cid{width:100%;background:var(--glass);border-radius:14px;padding:13px 14px;font-size:16px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{border-radius:22px;padding:12px 20px;font-weight:700;background:var(--glass)}
+.row .main{background:#fff;color:#000}
+#pipv,#pipc{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+@media (orientation:portrait),(max-width:700px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px;padding-left:20px;padding-right:20px}
+  #side{gap:10px;min-height:auto;justify-content:flex-start}
+  #cover{width:min(36vw,20vh)}
+  .line{font-size:28px}
+  #lyrics{padding:12vh 0}
+}
+@media (max-width:420px){#cover,#tools{display:none}#controls{gap:4px}#float{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<div id="stage">
-  <div id="island" role="button" aria-label="Lyrics Island">
-    <div class="compact">
-      <div class="left"><span class="dot"></span><span id="cClock">--:--</span></div>
-      <div class="right"><span id="cStatus">IslandPad</span></div>
+<div id="bg"></div>
+<div id="app">
+  <section id="side">
+    <div id="cover" role="img" aria-label="Album cover"></div>
+    <div><div id="title" dir="auto">Nothing playing</div><div id="artist" dir="auto">Start a song in Spotify</div></div>
+    <input id="bar" type="range" min="0" max="1000" value="0" aria-label="Position in song">
+    <div id="times"><span id="t0">0:00</span><span id="t1">0:00</span></div>
+    <div id="controls">
+      <button id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 5v14l12-7z"/></svg></button>
+      <button id="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button id="float">Float</button>
     </div>
-    <div class="body">
-      <div class="ex-head"><span class="ex-title" id="exTitle">Lyrics</span><span class="closehint">tap bar to close ▲</span></div>
-      <div class="tabs">
-        <button class="tab active" data-p="lyrics">Lyrics</button>
-        <button class="tab" data-p="music">Song</button>
-        <button class="tab" data-p="clock">Clock</button>
-        <button class="tab" data-p="timer">Timer</button>
-        <button class="tab" data-p="watch">Stopwatch</button>
-      </div>
-
-      <div class="panel active" data-panel="lyrics">
-        <div class="lyrbox"><div id="lyrScroll"><div class="lyr-empty" id="lyrEmpty">
-          Load a song in the <b>Song</b> tab, then paste its lyrics below.<br>
-          For auto-sync, paste <b>.lrc</b> timestamped lyrics (e.g. <code>[00:21.50] line</code>).<br>
-          Plain lyrics scroll with Play at an adjustable speed.
-        </div></div></div>
-        <textarea id="lyrInput" placeholder="Paste lyrics or .lrc here…"></textarea>
-        <div class="ctrls">
-          <button class="btn go" id="lyrLoad">Load lyrics</button>
-          <button class="btn" id="lyrPlay">Play</button>
-        </div>
-        <div class="presets" id="speedRow" style="display:none">
-          <span class="hint" style="align-self:center">scroll speed:</span>
-          <button class="preset" data-spd="0.6">slow</button>
-          <button class="preset" data-spd="1">normal</button>
-          <button class="preset" data-spd="1.6">fast</button>
-        </div>
-        <div class="hint">Synced to the loaded song when you use .lrc. Otherwise Play auto-scrolls plain lyrics.</div>
-      </div>
-
-      <div class="panel" data-panel="music">
-        <div class="np"><div class="art" id="art">🎵</div>
-          <div style="min-width:0"><div class="np-title" id="mTitle">No track loaded</div><div class="np-sub" id="mSub">Pick an audio file</div></div>
-        </div>
-        <div class="seek"><input type="range" id="seek" min="0" max="100" value="0"></div>
-        <div class="ctrls"><button class="btn" id="mPrev">⏮</button><button class="btn go" id="mPlay">Play</button><button class="btn" id="mNext">⏭</button></div>
-        <label class="filebtn">Choose audio files…<input type="file" id="mFile" accept="audio/*" multiple></label>
-        <label class="filebtn">Load .lrc / .txt lyrics file…<input type="file" id="lrcFile" accept=".lrc,.txt,text/plain"></label>
-        <audio id="audio"></audio>
-      </div>
-
-      <div class="panel" data-panel="clock">
-        <div class="bigclock" id="bClock">--:--</div><div class="subdate" id="bDate">—</div>
-      </div>
-
-      <div class="panel" data-panel="timer">
-        <div class="ticker" id="tDisp">00:00</div>
-        <div class="presets"><button class="preset" data-s="60">1m</button><button class="preset" data-s="300">5m</button><button class="preset" data-s="600">10m</button><button class="preset" data-s="1500">25m</button></div>
-        <div class="ctrls"><button class="btn go" id="tStart">Start</button><button class="btn warn" id="tReset">Reset</button></div>
-      </div>
-
-      <div class="panel" data-panel="watch">
-        <div class="ticker" id="wDisp">00:00.0</div>
-        <div class="ctrls"><button class="btn go" id="wStart">Start</button><button class="btn" id="wLap">Lap</button><button class="btn warn" id="wReset">Reset</button></div>
-      </div>
+    <div id="tools">
+      <button id="earlier">Lyrics earlier</button><button id="later">Lyrics later</button><span id="off"></span>
+      <button id="account">Account</button>
     </div>
-  </div>
+  </section>
+  <main id="lyrics"><p id="note">Lyrics appear here when a song plays.</p></main>
 </div>
 
-<main>
-  <div class="hero"><h1>IslandPad</h1>
-    <p>A floating lyrics island for your iPad — works in landscape.<br>👆 Tap the island at the top to open it.</p>
-  </div>
-  <div class="cta">
-    <h2>Make it float over other apps (landscape)</h2>
-    <ol>
-      <li>Open this page in <b>Safari</b> → <b>Share → Add to Home Screen</b>.</li>
-      <li>Open another app (music, notes). Swipe up a little to the Dock, then <b>drag the IslandPad icon to the right edge</b> of the screen.</li>
-      <li>It becomes a <b>Slide Over</b> window that floats on top — in landscape too. Load a song + lyrics and it follows along.</li>
-    </ol>
-  </div>
-  <p class="tiny">Slide Over is the only way iPadOS lets any app float over others — this is the risk-free, landscape-capable version of a Dynamic Island. For lyrics that follow Apple Music/Spotify automatically, use a Live-Activities lyrics app (Lyrical / Dynamic-Lyrics) from the App Store — on iPad those show on the Lock Screen only.</p>
-</main>
+<div id="status" role="status" hidden></div>
+
+<div id="setup" hidden><div>
+  <h1>Connect Spotify</h1>
+  <p>This is needed once. Spotify requires a Premium account for it.</p>
+  <ol>
+    <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and create an app. Choose <b>Web API</b>.</li>
+    <li>Set its Redirect URI to <code id="redir"></code></li>
+    <li>Copy the app's <b>Client ID</b> and paste it below.</li>
+  </ol>
+  <input id="cid" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Spotify Client ID">
+  <div class="row"><button class="main" id="login">Log in with Spotify</button><button id="demo">Try the demo</button><button id="logout" hidden>Log out</button><button id="close" hidden>Close</button></div>
+</div></div>
+
+<canvas id="pipc" width="900" height="300"></canvas>
+<video id="pipv" muted playsinline autoplay></video>
 
 <script>
 (function(){
-  const island=document.getElementById('island'),cStatus=document.getElementById('cStatus');
-  let expanded=false;
-  island.addEventListener('pointerdown',()=>island.classList.add('pressed'));
-  island.addEventListener('pointerup',()=>island.classList.remove('pressed'));
-  island.addEventListener('pointercancel',()=>island.classList.remove('pressed'));
-  island.addEventListener('click',e=>{
-    if(expanded){
-      // only collapse when tapping the title bar area, not controls
-      if(e.target.closest('.body')&&!e.target.closest('.ex-head'))return;
+const $=id=>document.getElementById(id);
+const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
+const API='https://api.spotify.com/v1';
+const store={get:k=>localStorage.getItem('ip_'+k),set:(k,v)=>localStorage.setItem('ip_'+k,v),del:k=>localStorage.removeItem('ip_'+k)};
+const S={track:null,playing:false,pos:0,at:0,lines:[],synced:false,idx:-1,demo:false,offset:+(store.get('offset')||0),waitUntil:0,busy:false,userScroll:0};
+let art=null;
+
+function say(msg,ms){const s=$('status');s.textContent=msg;s.hidden=!msg;clearTimeout(say.t);if(msg&&ms!==0)say.t=setTimeout(()=>s.hidden=true,ms||5000);}
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const now=()=>Math.min(S.track?S.track.duration:0,S.playing?S.pos+(Date.now()-S.at):S.pos);
+
+/* ---------- Spotify login (PKCE, no secret) ---------- */
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){
+  const cid=$('cid').value.trim();
+  if(!/^[0-9a-f]{32}$/i.test(cid)){say('A Client ID is 32 letters and numbers. Copy it from the dashboard.');return;}
+  store.set('cid',cid);
+  const verifier=b64(crypto.getRandomValues(new Uint8Array(64))),state=b64(crypto.getRandomValues(new Uint8Array(12)));
+  store.set('verifier',verifier);store.set('state',state);
+  const challenge=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIRECT,
+    scope:'user-read-playback-state user-modify-playback-state user-read-currently-playing',code_challenge_method:'S256',code_challenge:challenge,state});
+}
+async function tokenCall(params){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(d.error_description||d.error||('token '+r.status));e.code=d.error;throw e;}
+  store.set('access',d.access_token);store.set('expires',Date.now()+(d.expires_in-60)*1000);
+  if(d.refresh_token)store.set('refresh',d.refresh_token);
+}
+async function token(){
+  if(Date.now()<+store.get('expires'))return store.get('access');
+  try{await tokenCall({grant_type:'refresh_token',refresh_token:store.get('refresh'),client_id:store.get('cid')});}
+  catch(e){if(e.code==='invalid_grant'){signOut();say('Spotify signed you out. Log in again.',0);}throw e;}
+  return store.get('access');
+}
+function signOut(){['access','refresh','expires','verifier','state'].forEach(store.del);showSetup();}
+async function api(path,method){
+  const r=await fetch(API+path,{method:method||'GET',headers:{Authorization:'Bearer '+await token()}});
+  if(r.status===429){S.waitUntil=Date.now()+1000*(+r.headers.get('Retry-After')||10);throw new Error('Spotify asked us to slow down.');}
+  if(r.status===401){store.set('expires',0);throw new Error('Refreshing your Spotify login.');}
+  if(!r.ok){
+    if(r.status===404)throw new Error('No active player. Press play in Spotify first.');
+    if(r.status===403)throw new Error('Spotify refused. It needs Premium, and your account added to the app.');
+    throw new Error('Spotify error '+r.status);
+  }
+  if(r.status===204||method)return null;
+  return r.json();
+}
+
+/* ---------- now playing ---------- */
+async function poll(){
+  if(S.demo||S.busy||!store.get('refresh')||Date.now()<S.waitUntil)return;
+  S.busy=true;
+  try{
+    const d=await api('/me/player/currently-playing');
+    if(!d||!d.item||d.item.type!=='track'){S.playing=false;icon();return;}
+    const i=d.item;
+    S.pos=d.progress_ms||0;S.at=Date.now();S.playing=d.is_playing;icon();
+    if(!S.track||S.track.id!==i.id)setTrack({id:i.id,name:i.name,artist:i.artists.map(a=>a.name).join(', '),first:i.artists[0].name,
+      album:i.album.name,duration:i.duration_ms,cover:(i.album.images[0]||{}).url});
+  }catch(e){say(e.message);}finally{S.busy=false;}
+}
+function setTrack(t){
+  S.track=t;S.lines=[];S.synced=false;S.idx=-1;
+  $('title').textContent=t.name;$('artist').textContent=t.artist;$('t1').textContent=clock(t.duration);
+  const url=t.cover?'url("'+t.cover+'")':'none';$('cover').style.backgroundImage=url;$('bg').style.backgroundImage=url;
+  art=null;if(t.cover){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(S.track===t)art=im;};im.src=t.cover;}
+  note('Finding lyrics…');
+  if(!S.demo)lyricsFor(t);
+}
+
+/* ---------- lyrics (lrclib.net) ---------- */
+function parseLRC(text){
+  const out=[],re=/\[(\d+):(\d+(?:\.\d+)?)\]/g;
+  for(const row of text.split('\n')){
+    const stamps=[...row.matchAll(re)];if(!stamps.length)continue;
+    const words=row.replace(re,'').trim()||'♪';
+    for(const m of stamps)out.push({t:(+m[1]*60+ +m[2])*1000,w:words});
+  }
+  return out.sort((a,b)=>a.t-b.t);
+}
+async function lyricsFor(t){
+  try{
+    let d=null;
+    const exact=await fetch('https://lrclib.net/api/get?'+new URLSearchParams({artist_name:t.first,track_name:t.name,album_name:t.album,duration:Math.round(t.duration/1000)}));
+    if(exact.ok)d=await exact.json();else if(exact.status!==404)throw new Error();
+    if(!d||(!d.syncedLyrics&&!d.instrumental)){
+      const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({artist_name:t.first,track_name:t.name.replace(/\s*[-(\[].*$/,'')||t.name}));
+      if(!r.ok)throw new Error();
+      const near=(await r.json()).filter(x=>Math.abs(x.duration-t.duration/1000)<4);
+      d=near.find(x=>x.syncedLyrics)||d||near.find(x=>x.plainLyrics)||null;
     }
-    expanded=!expanded;island.classList.toggle('expanded',expanded);
-  });
+    if(S.track!==t)return;
+    if(d&&d.syncedLyrics)show(parseLRC(d.syncedLyrics),true);
+    else if(d&&d.plainLyrics)show(d.plainLyrics.split('\n').filter(x=>x.trim()).map(w=>({t:null,w})),false);
+    else note(d&&d.instrumental?'This one is instrumental.':'No lyrics found for this song.');
+  }catch(e){if(S.track===t){note('Lyrics did not load. Retrying shortly.');setTimeout(()=>{if(S.track===t)lyricsFor(t);},8000);}}
+}
+function note(text){const p=document.createElement('p');p.id='note';p.textContent=text;$('lyrics').replaceChildren(p);}
+function show(lines,synced){
+  S.lines=lines;S.synced=synced;S.idx=-1;
+  $('lyrics').classList.toggle('plain',!synced);$('lyrics').scrollTop=0;
+  $('lyrics').replaceChildren(...lines.map(l=>{
+    const b=document.createElement('button');b.className='line';b.dir='auto';b.textContent=l.w;
+    if(synced)b.onclick=()=>{S.userScroll=0;seek(Math.max(0,l.t-S.offset));};
+    return b;}));
+}
 
-  const cClock=document.getElementById('cClock'),bClock=document.getElementById('bClock'),bDate=document.getElementById('bDate');
-  const fmt=d=>{let h=d.getHours(),m=d.getMinutes();return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;};
-  function tick(){const d=new Date();cClock.textContent=fmt(d);bClock.textContent=fmt(d);bDate.textContent=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});}
-  tick();setInterval(tick,1000);
+/* ---------- controls ---------- */
+function icon(){$('playIcon').setAttribute('d',S.playing?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 5v14l12-7z');}
+async function control(path,method,optimistic){
+  if(S.demo){optimistic&&optimistic();return;}
+  if(!store.get('refresh')){showSetup();return;}
+  try{await api(path,method);optimistic&&optimistic();setTimeout(poll,500);}catch(e){say(e.message);}
+}
+function seek(ms){ms=Math.round(ms);control('/me/player/seek?position_ms='+ms,'PUT',()=>{S.pos=ms;S.at=Date.now();});}
+$('play').onclick=()=>control('/me/player/'+(S.playing?'pause':'play'),'PUT',()=>{S.pos=now();S.at=Date.now();S.playing=!S.playing;icon();});
+$('next').onclick=()=>control('/me/player/next','POST');
+$('prev').onclick=()=>control('/me/player/previous','POST');
+$('bar').onchange=e=>{if(S.track)seek(e.target.value/1000*S.track.duration);};
+const shift=d=>{S.offset+=d;store.set('offset',S.offset);$('off').textContent=S.offset?(S.offset>0?'+':'')+(S.offset/1000)+'s':'';};
+$('earlier').onclick=()=>shift(250);$('later').onclick=()=>shift(-250);shift(0);
+['touchstart','wheel'].forEach(ev=>$('lyrics').addEventListener(ev,()=>S.userScroll=Date.now(),{passive:true}));
 
-  const exTitle=document.getElementById('exTitle'),titles={lyrics:'Lyrics',music:'Now Playing',clock:'Clock',timer:'Timer',watch:'Stopwatch'};
-  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
-    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
-    const p=t.dataset.p;document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.dataset.panel===p));
-    exTitle.textContent=titles[p]||'Island';
-  }));
+/* ---------- the floating island (Picture in Picture) ---------- */
+const cv=$('pipc'),cx=cv.getContext('2d'),video=$('pipv');
+const rtl=s=>/[\u0591-\u08FF\uFB1D-\uFDFD\uFE70-\uFEFC]/.test(s);
+function wrap(text,width,max){
+  const words=text.split(' '),rows=[''];
+  for(const w of words){const i=rows.length-1,n=rows[i]?rows[i]+' '+w:w;
+    if(cx.measureText(n).width>width&&rows[i])rows.push(w);else rows[i]=n;}
+  if(rows.length>max){rows.length=max;rows[max-1]+='…';}
+  return rows;
+}
+function draw(){
+  cx.fillStyle='#000';cx.fillRect(0,0,900,300);
+  if(art){cx.save();cx.beginPath();cx.roundRect?cx.roundRect(28,40,200,200,36):cx.rect(28,40,200,200);cx.clip();cx.drawImage(art,28,40,200,200);cx.restore();}
+  else{cx.fillStyle='#2a2b31';cx.fillRect(28,40,200,200);}
+  const cur=S.synced&&S.idx>=0?S.lines[S.idx].w:(S.track?S.track.name:'Nothing playing');
+  const nxt=S.synced&&S.lines[S.idx+1]?S.lines[S.idx+1].w:(S.track?S.track.artist:'Play a song in Spotify');
+  const x=260,w=610,at=s=>{const r=rtl(s);cx.direction=r?'rtl':'ltr';cx.textAlign='start';return r?x+w:x;};
+  cx.textBaseline='alphabetic';cx.fillStyle='#fff';cx.font='800 52px -apple-system,system-ui,sans-serif';
+  let px=at(cur);const rows=wrap(cur,w,2);rows.forEach((r,i)=>cx.fillText(r,px,(rows.length>1?86:116)+i*62));
+  cx.fillStyle='rgba(255,255,255,.5)';cx.font='600 34px -apple-system,system-ui,sans-serif';
+  px=at(nxt);cx.fillText(wrap(nxt,w,1)[0],px,222);
+  cx.fillStyle='rgba(255,255,255,.22)';cx.fillRect(28,266,844,6);
+  cx.fillStyle='#fff';cx.fillRect(28,266,S.track?844*now()/S.track.duration:0,6);
+}
+function startStream(){
+  if(video.srcObject||!cv.captureStream)return;
+  draw();video.srcObject=cv.captureStream(10);video.play().catch(()=>{});
+}
+video.addEventListener('pause',()=>setTimeout(()=>video.play().catch(()=>{}),200));
+$('float').onclick=()=>{
+  startStream();video.play().catch(()=>{});
+  const fail=()=>say('Float did not start. Open this page in a Safari tab, not from a Home Screen icon, then tap Float again.',9000);
+  if(navigator.standalone){fail();return;}
+  try{
+    if(video.webkitSetPresentationMode&&video.webkitSupportsPresentationMode('picture-in-picture'))video.webkitSetPresentationMode('picture-in-picture');
+    else if(video.requestPictureInPicture)video.requestPictureInPicture().catch(fail);
+    else fail();
+  }catch(e){fail();}
+};
 
-  /* ---------- LYRICS ---------- */
-  const audio=document.getElementById('audio');
-  const lyrScroll=document.getElementById('lyrScroll'),lyrInput=document.getElementById('lyrInput'),lyrEmpty=document.getElementById('lyrEmpty');
-  const speedRow=document.getElementById('speedRow'),lyrPlay=document.getElementById('lyrPlay');
-  let lines=[],synced=false,curIdx=-1,plainTimer=null,plainSpeed=1,plainPos=0;
-
-  function parse(text){
-    const raw=text.replace(/\r/g,'').split('\n');
-    const out=[];let hasTime=false;
-    const re=/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
-    for(const ln of raw){
-      let m,last=null,txt=ln.replace(re,'').trim();re.lastIndex=0;
-      const stamps=[];while((m=re.exec(ln))){const t=(+m[1])*60+(+m[2])+(m[3]?(+('0.'+m[3])):0);stamps.push(t);hasTime=true;}
-      if(stamps.length){for(const s of stamps)out.push({t:s,txt});}
-      else if(txt!=='')out.push({t:null,txt});
+/* ---------- clock ---------- */
+function tick(){
+  if(S.track){
+    const p=now();
+    $('t0').textContent=clock(p);if(document.activeElement!==$('bar'))$('bar').value=p/S.track.duration*1000;
+    if(S.synced){
+      let i=-1;while(i+1<S.lines.length&&S.lines[i+1].t<=p+S.offset+200)i++;
+      if(i!==S.idx){
+        const els=$('lyrics').children;if(els[S.idx])els[S.idx].classList.remove('on');S.idx=i;
+        if(els[i]){els[i].classList.add('on');if(Date.now()-S.userScroll>4000)$('lyrics').scrollTo({top:els[i].offsetTop-$('lyrics').offsetTop-$('lyrics').clientHeight*.35,behavior:'smooth'});}
+      }
     }
-    out.sort((a,b)=>(a.t==null?1e9:a.t)-(b.t==null?1e9:b.t));
-    synced=hasTime;return out;
+    if(S.demo&&p>=S.track.duration){S.pos=0;S.at=Date.now();}
   }
-  function render(){
-    lyrScroll.innerHTML='';
-    if(!lines.length){lyrScroll.appendChild(lyrEmpty);return;}
-    lines.forEach((l,i)=>{const d=document.createElement('div');d.className='lline';d.textContent=l.txt||'♪';d.dataset.i=i;
-      d.addEventListener('click',()=>{if(synced&&l.t!=null){audio.currentTime=l.t;}});
-      lyrScroll.appendChild(d);});
-    speedRow.style.display=synced?'none':'flex';
-    curIdx=-1;highlight(0);
+  draw();
+}
+/* a worker keeps time better than page timers when Safari is in the background */
+let n=0;const beat=()=>{tick();if(++n%12===0)poll();};
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));w.onmessage=beat;}catch(e){setInterval(beat,250);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();tick();}});
+
+/* ---------- setup and demo ---------- */
+function showSetup(){const inside=!!store.get('refresh');$('setup').hidden=false;$('logout').hidden=!inside;$('close').hidden=!inside&&!S.demo;$('cid').value=store.get('cid')||'';}
+function demo(){
+  S.demo=true;$('setup').hidden=true;
+  setTrack({id:'demo',name:'Demo song',artist:'IslandPad',duration:40000,cover:'icon.png'});
+  const words=['This is the demo','Your lyrics will follow the song','Tap any line to jump to it','Tap Float to take it with you','Then open Spotify','And the island stays on top','سطر تجريبي بالعربية','That is the whole trick'];
+  show(words.map((w,i)=>({t:i*5000,w})),true);S.pos=0;S.at=Date.now();S.playing=true;icon();
+}
+$('redir').textContent=REDIRECT;
+$('login').onclick=login;$('demo').onclick=()=>{startStream();demo();};$('account').onclick=showSetup;$('close').onclick=()=>$('setup').hidden=true;
+$('logout').onclick=()=>{signOut();location.reload();};
+document.addEventListener('pointerdown',startStream,{once:true});
+
+(async function boot(){
+  const q=new URLSearchParams(location.search);
+  if(q.has('code')||q.has('error')){
+    history.replaceState(null,'',REDIRECT);
+    if(q.get('code')&&q.get('state')===store.get('state')){
+      try{await tokenCall({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,client_id:store.get('cid'),code_verifier:store.get('verifier')});say('Spotify connected.');}
+      catch(e){say('Login failed: '+e.message,0);}
+    }else say('Spotify login was not completed. Try again.',0);
   }
-  function highlight(i){
-    if(i===curIdx)return;curIdx=i;
-    const els=lyrScroll.children;
-    for(let k=0;k<els.length;k++){els[k].classList.toggle('cur',k===i);els[k].classList.toggle('near',Math.abs(k-i)===1);}
-    const box=lyrScroll.parentElement,el=els[i];
-    if(el){const off=el.offsetTop-box.clientHeight/2+el.clientHeight/2;lyrScroll.style.transform='translateY('+(-Math.max(0,off))+'px)';}
-  }
-  function syncToAudio(){
-    if(!synced||!lines.length)return;const t=audio.currentTime;let i=0;
-    for(let k=0;k<lines.length;k++){if(lines[k].t!=null&&lines[k].t<=t)i=k;else if(lines[k].t!=null)break;}
-    highlight(i);
-  }
-  audio.addEventListener('timeupdate',()=>{if(synced)syncToAudio();});
-  function loadLyrics(text){lines=parse(text);render();cStatus.textContent=synced?'♪ synced lyrics':'♪ lyrics';}
-  document.getElementById('lyrLoad').addEventListener('click',()=>{if(lyrInput.value.trim())loadLyrics(lyrInput.value);});
-  document.getElementById('lrcFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{lyrInput.value=r.result;loadLyrics(r.result);};r.readAsText(f);});
-
-  function plainStep(){plainPos+=1;if(plainPos>=lines.length){plainPos=0;}highlight(plainPos);}
-  lyrPlay.addEventListener('click',()=>{
-    if(synced){audio.paused?audio.play():audio.pause();lyrPlay.textContent=audio.paused?'Play':'Pause';return;}
-    if(plainTimer){clearInterval(plainTimer);plainTimer=null;lyrPlay.textContent='Play';return;}
-    if(!lines.length)return;lyrPlay.textContent='Pause';
-    plainTimer=setInterval(plainStep,2600/plainSpeed);
-  });
-  document.querySelectorAll('[data-spd]').forEach(b=>b.addEventListener('click',()=>{plainSpeed=+b.dataset.spd;if(plainTimer){clearInterval(plainTimer);plainTimer=setInterval(plainStep,2600/plainSpeed);}}));
-
-  /* ---------- MUSIC ---------- */
-  const mPlay=document.getElementById('mPlay'),seek=document.getElementById('seek'),mTitle=document.getElementById('mTitle'),mSub=document.getElementById('mSub'),art=document.getElementById('art');
-  let playlist=[],idx=0;
-  document.getElementById('mFile').addEventListener('change',e=>{playlist=[...e.target.files];if(!playlist.length)return;idx=0;loadTrack();});
-  function loadTrack(){const f=playlist[idx];if(!f)return;audio.src=URL.createObjectURL(f);mTitle.textContent=f.name.replace(/\.[^.]+$/,'');mSub.textContent='Track '+(idx+1)+' of '+playlist.length;audio.play().catch(()=>{});}
-  mPlay.addEventListener('click',()=>{if(!playlist.length)return;audio.paused?audio.play():audio.pause();});
-  audio.addEventListener('play',()=>{mPlay.textContent='Pause';art.classList.add('spin');if(!synced)cStatus.textContent='♪ '+mTitle.textContent.slice(0,16);});
-  audio.addEventListener('pause',()=>{mPlay.textContent='Play';art.classList.remove('spin');});
-  audio.addEventListener('timeupdate',()=>{if(audio.duration)seek.value=(audio.currentTime/audio.duration)*100;});
-  audio.addEventListener('ended',()=>{if(idx<playlist.length-1){idx++;loadTrack();}});
-  seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=(seek.value/100)*audio.duration;});
-  document.getElementById('mNext').addEventListener('click',()=>{if(idx<playlist.length-1){idx++;loadTrack();}});
-  document.getElementById('mPrev').addEventListener('click',()=>{if(idx>0){idx--;loadTrack();}});
-
-  /* ---------- TIMER ---------- */
-  let tRemain=0,tInt=null,tRunning=false;
-  const tDisp=document.getElementById('tDisp'),tStart=document.getElementById('tStart');
-  const mmss=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60),ss=s%60;return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss;};
-  const tRender=()=>tDisp.textContent=mmss(tRemain);
-  document.querySelectorAll('[data-s]').forEach(p=>p.addEventListener('click',()=>{tRemain=+p.dataset.s;tRender();}));
-  tStart.addEventListener('click',()=>{
-    if(tRunning){clearInterval(tInt);tRunning=false;tStart.textContent='Start';return;}
-    if(tRemain<=0)return;tRunning=true;tStart.textContent='Pause';const end=Date.now()+tRemain*1000;
-    tInt=setInterval(()=>{tRemain=(end-Date.now())/1000;cStatus.textContent='⏳ '+mmss(tRemain);
-      if(tRemain<=0){tRemain=0;tRender();clearInterval(tInt);tRunning=false;tStart.textContent='Start';cStatus.textContent='Done ✓';if(navigator.vibrate)navigator.vibrate([200,100,200]);setTimeout(()=>cStatus.textContent='IslandPad',4000);}else tRender();},200);
-  });
-  document.getElementById('tReset').addEventListener('click',()=>{clearInterval(tInt);tRunning=false;tRemain=0;tRender();tStart.textContent='Start';});
-  tRender();
-
-  /* ---------- STOPWATCH ---------- */
-  let wStartT=0,wAcc=0,wInt=null,wRun=false;
-  const wDisp=document.getElementById('wDisp'),wStart=document.getElementById('wStart');
-  const wmm=ms=>{const t=ms/1000,m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor((t*10)%10);return (m<10?'0':'')+m+':'+(s<10?'0':'')+s+'.'+d;};
-  const wRender=()=>wDisp.textContent=wmm(wAcc+(wRun?Date.now()-wStartT:0));
-  wStart.addEventListener('click',()=>{if(wRun){wAcc+=Date.now()-wStartT;wRun=false;clearInterval(wInt);wStart.textContent='Start';}else{wStartT=Date.now();wRun=true;wInt=setInterval(wRender,67);wStart.textContent='Pause';}});
-  document.getElementById('wReset').addEventListener('click',()=>{wRun=false;clearInterval(wInt);wAcc=0;wRender();wStart.textContent='Start';});
-  document.getElementById('wLap').addEventListener('click',()=>{if(navigator.vibrate)navigator.vibrate(30);});
-  wRender();
+  if(q.has('demo'))demo();else if(!store.get('refresh'))showSetup();else poll();
+  tick();
+})();
 })();
 </script>
 </body>
