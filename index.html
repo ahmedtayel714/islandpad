@@ -258,18 +258,18 @@ function startStream(){
   draw();video.srcObject=cv.captureStream(10);video.play().catch(()=>{});
 }
 video.addEventListener('pause',()=>setTimeout(()=>video.play().catch(()=>{}),200));
-async function enterPiP(){
-  const fail=()=>say('Float did not start. Tap Float again, or open this page as a plain Safari tab.',9000);
-  if(navigator.standalone){fail();return;}
-  if(video.readyState<1){
-    await new Promise(res=>{const done=()=>{video.removeEventListener('loadedmetadata',done);res();};
-      video.addEventListener('loadedmetadata',done);setTimeout(done,1200);});
-  }
+function enterPiP(){
+  // iOS Safari requires this call to happen SYNCHRONOUSLY inside the tap handler, with
+  // no await beforehand, or it silently drops the user-gesture context and refuses PiP.
+  const fail=(why)=>say('Float could not start'+(why?' ('+why+')':'')+'. Tap Float again.',9000);
+  if(navigator.standalone){fail('standalone');return;}
   try{
-    if(video.webkitSetPresentationMode&&video.webkitSupportsPresentationMode('picture-in-picture'))video.webkitSetPresentationMode('picture-in-picture');
-    else if(video.requestPictureInPicture)await video.requestPictureInPicture().catch(fail);
-    else fail();
-  }catch(e){fail();}
+    if(video.webkitSetPresentationMode&&video.webkitSupportsPresentationMode('picture-in-picture')){
+      video.webkitSetPresentationMode('picture-in-picture');
+    }else if(video.requestPictureInPicture){
+      video.requestPictureInPicture().catch(e=>fail(e&&e.name||e));
+    }else fail('unsupported');
+  }catch(e){fail(e&&e.name||e);}
 }
 $('float').onclick=()=>{startStream();video.play().catch(()=>{});enterPiP();};
 
