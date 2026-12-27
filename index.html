@@ -6,6 +6,7 @@
 <title>IslandPad</title>
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -194,7 +195,7 @@ async function lyricsFor(t){
       const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams({artist_name:t.first,track_name:t.name.replace(/\s*[-(\[].*$/,'')||t.name}));
       if(!r.ok)throw new Error();
       const near=(await r.json()).filter(x=>Math.abs(x.duration-t.duration/1000)<4);
-      d=near.find(x=>x.syncedLyrics)||d||near.find(x=>x.plainLyrics)||null;
+      d=near.find(x=>x.syncedLyrics)||d||near.find(x=>x.plainLyrics)||near.find(x=>x.instrumental)||null;
     }
     if(S.track!==t)return;
     if(d&&d.syncedLyrics)show(parseLRC(d.syncedLyrics),true);
@@ -257,16 +258,20 @@ function startStream(){
   draw();video.srcObject=cv.captureStream(10);video.play().catch(()=>{});
 }
 video.addEventListener('pause',()=>setTimeout(()=>video.play().catch(()=>{}),200));
-$('float').onclick=()=>{
-  startStream();video.play().catch(()=>{});
-  const fail=()=>say('Float did not start. Open this page in a Safari tab, not from a Home Screen icon, then tap Float again.',9000);
+async function enterPiP(){
+  const fail=()=>say('Float did not start. Tap Float again, or open this page as a plain Safari tab.',9000);
   if(navigator.standalone){fail();return;}
+  if(video.readyState<1){
+    await new Promise(res=>{const done=()=>{video.removeEventListener('loadedmetadata',done);res();};
+      video.addEventListener('loadedmetadata',done);setTimeout(done,1200);});
+  }
   try{
     if(video.webkitSetPresentationMode&&video.webkitSupportsPresentationMode('picture-in-picture'))video.webkitSetPresentationMode('picture-in-picture');
-    else if(video.requestPictureInPicture)video.requestPictureInPicture().catch(fail);
+    else if(video.requestPictureInPicture)await video.requestPictureInPicture().catch(fail);
     else fail();
   }catch(e){fail();}
-};
+}
+$('float').onclick=()=>{startStream();video.play().catch(()=>{});enterPiP();};
 
 /* ---------- clock ---------- */
 function tick(){
